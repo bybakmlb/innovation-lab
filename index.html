@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Инновация зертханасы</title>
+<meta name="claude:search" content="Жоғары білім берудегі инновациялар тақырыбына арналған қазақ тіліндегі интерактивті оқу сайты. Дәріс, сәйкестендіру ойыны, кезеңдерді реттеу, шешім қабылдау симуляторы, жоба конструкторы, глоссарий карточкалары және тест бар. Interactive lesson on innovation in higher education.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* layout: top route-style navigation, one view at a time */
+:root{--bg:#eef2f4;--card:#fff;--ink:#14262f;--mut:#566a74;--line:#cfdae0;--acc:#0b6e6e;--accink:#fff;--hot:#b4540a;--ok:#1d7a3e;--bad:#b3261e;
+--fd:'Unbounded','Noto Sans',sans-serif;--fb:'Noto Sans',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e191e;--card:#16262d;--ink:#e6eff2;--mut:#9cb1ba;--line:#2c424c;--acc:#4cc3bd;--accink:#06201f;--hot:#f0a35c;--ok:#6fd18f;--bad:#ff8a80}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e191e;--card:#16262d;--ink:#e6eff2;--mut:#9cb1ba;--line:#2c424c;--acc:#4cc3bd;--accink:#06201f;--hot:#f0a35c;--ok:#6fd18f;--bad:#ff8a80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--fb)}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 60px}
+h1{font:800 clamp(22px,4.6vw,36px)/1.2 var(--fd);margin:8px 0}
+h2{font:600 20px/1.35 var(--fd);margin:0 0 8px;text-wrap:balance}
+h3{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0;max-width:68ch}.mut{color:var(--mut)}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0;border-bottom:3px solid var(--line);padding-bottom:12px}
+button{font:600 14px var(--fb);color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:8px;padding:9px 13px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button.on,button.main{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+button:disabled{opacity:.5;cursor:default}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+.box{border:2px dashed var(--line);border-radius:10px;padding:10px;min-height:110px;cursor:pointer}
+.box b{display:block;margin-bottom:6px}
+.chip{display:block;background:var(--bg);border-radius:6px;padding:5px 8px;margin-top:5px;font-size:14px}
+ol.order{list-style:none;padding:0;margin:10px 0}
+ol.order li{display:flex;gap:8px;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:8px;margin:6px 0;cursor:grab}
+ol.order li span{flex:1}
+ol.order li.ok{border-color:var(--ok)}ol.order li.bad{border-color:var(--bad)}
+.meter{height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--acc);transition:width .4s}
+input,textarea,select{font:15px var(--fb);width:100%;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:9px}
+label{display:block;font-weight:600;margin-top:10px;font-size:14px}
+.flip{min-height:130px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:15px}
+.flip.on{background:var(--acc)}
+pre{white-space:pre-wrap;background:var(--bg);padding:12px;border-radius:8px;font:14px/1.55 var(--fb)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="mut">Жоғары мектеп педагогикасы және психологиясы · 12-апта</div>
+<h1>Инновация зертханасы</h1>
+<p class="mut">12-дәріс және 23–24-практикалық сабақ: ЖОО оқытушысының инновациялық қызметі.</p>
+<nav id="nav"></nav>
+<main id="view"></main>
+</div>
+<script>
+const KEY='innolab-v1';
+let S={sort:{},order:null,sim:{step:0,m:[50,50,50],log:[]},form:{},test:{},done:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const TABS=[['lecture','Дәріс'],['types','Түрлері'],['stages','Кезеңдер'],['sim','Симулятор'],['project','Жоба'],['glossary','Глоссарий'],['test','Тест'],['report','Есеп']];
+
+const ROUTE=[
+['Диагностика','Қажеттілік пен дайындықты бағалау.','Мысалы: сауалнама студенттердің дәрісте белсенділігі төмен екенін көрсетті.'],
+['Жоспарлау','Мақсат, ресурс, мерзім, жауапты адамдарды белгілеу.','Мысалы: 6 апта, бір топ, мақсат – өз бетінше жұмысты күшейту.'],
+['Даярлау','Оқытушыларды оқыту, материалдар әзірлеу.','Мысалы: қысқа бейнедәрістер мен тесттер дайындау.'],
+['Апробация','Жаңалықты бір топта немесе бір пәнде сынау.','Мысалы: бір академиялық топта «төңкерілген сынып» өткізу.'],
+['Бағалау және түзету','Нәтижені бастапқы деңгеймен салыстыру.','Мысалы: бастапқы және қорытынды тест балын салыстыру.'],
+['Тарату','Семинар, шеберлік сыныбы, кафедраларға енгізу.','Мысалы: кафедра отырысында тәжірибені таныстыру.']];
+
+const TYPES=['Мазмұндық','Технологиялық','Цифрлық','Ұйымдастырушылық','Бағалау'];
+const ITEMS=[['Пәнаралық жаңа модуль',0],['Жаңа элективті пән',0],['Жобалық оқыту',1],['Төңкерілген сынып',1],['Виртуалды зертхана',2],['ЖИ-көмекші',2],['Дуалды оқыту',3],['Аралас оқыту кестесі',3],['Электронды портфолио',4],['Критериалды бағалау',4]];
+
+const SIM=[
+{q:'Дәрісте студенттердің белсенділігі төмен. Неден бастайсыз?',a:[
+['Сауалнама мен бастапқы тест жүргіземін',[5,-5,10],'Шешім дерекке сүйенеді.'],
+['Бірден барлық дәрісті жаңа форматқа ауыстырамын',[5,-20,-10],'Диагностикасыз өзгеріс қауіпті.'],
+['Ештеңе өзгертпеймін',[-15,5,-10],'Мәселе сақталып қалады.']]},
+{q:'«Төңкерілген сыныпты» таңдадыңыз. Бейнематериал қандай болады?',a:[
+['7–10 минуттық бөліктер мен қысқа сұрақтар',[15,-10,15],'Студентке көру жеңіл, түсінуі тексеріледі.'],
+['Толық 50 минуттық дәріс жазбасы',[-15,0,-5],'Ұзақ бейнені көп студент соңына дейін көрмейді.'],
+['Интернеттен кездейсоқ бейнелер',[-5,5,-10],'Мазмұн бағдарламаға сай болмауы мүмкін.']]},
+{q:'Екі аптадан кейін топтың жартысы бейнені көрмей келеді. Не істейсіз?',a:[
+['Кері байланыс алып, форматты түзетемін',[15,-5,10],'Себеп анықталып, шешіледі.'],
+['Көрмегендерге айыппұл балын қоямын',[-10,0,-5],'Себеп шешілмейді.'],
+['Дәстүрлі дәріске толық қайтамын',[-5,10,-10],'Жаңалық бағаланбай тоқтайды.']]},
+{q:'Алты апта өтті. Нәтижені қалай қорытындылайсыз?',a:[
+['Бастапқы және қорытынды тестті салыстырып, кафедрада бөлісемін',[10,-5,20],'Нәтиже дәлелденді және таратылды.'],
+['Өз әсеріме сүйеніп «жақсы болды» деймін',[0,5,-10],'Дәлел жоқ.'],
+['Нәтижені тексермей келесі әдіске көшемін',[-5,0,-15],'Тәжірибе жинақталмайды.']]}];
+
+const GLOSS=[['Инновация','Нәтижені жақсарту үшін тәжірибеге енгізілген жаңалық'],['Жаңалық (новация)','Әлі кең енгізілмеген жаңа идея, әдіс немесе құрал'],['Инновациялық процесс','Жаңалықты жасау, сынау, енгізу және тарату тізбегі'],['Инновациялық қызмет','Жаңалықты жасау мен енгізуге бағытталған мақсатты әрекет'],['Педагогикалық инноватика','Білім берудегі жаңалықтарды зерттейтін ғылым саласы'],['Озық тәжірибе','Тұрақты жоғары нәтиже беретін, таратуға болатын тәжірибе'],['Апробация','Жаңалықты шағын көлемде сынақтан өткізу'],['Диссеминация','Тиімді тәжірибені кеңінен тарату'],['Педагогикалық технология','Жоспарланған нәтижеге жеткізетін оқыту әрекеттерінің жүйесі'],['Төңкерілген сынып','Теорияны үйде, тапсырманы сабақта орындайтын модель'],['Аралас оқыту','Бетпе-бет және онлайн оқытуды үйлестіру'],['Жобалық оқыту','Нақты мәселені шешетін жоба арқылы оқыту'],['Кейс-стади','Нақты жағдаятты талдау арқылы оқыту әдісі'],['Фасилитатор','Топтың өз бетінше шешімге келуіне көмектесетін адам'],['Рефлексия','Өз әрекеті мен нәтижесін саналы түрде талдау'],['Инновациялық даярлық','Оқытушының жаңалық енгізуге ынтасы мен қабілеті'],['Мониторинг','Процесс пен нәтижені жүйелі бақылау'],['Цифрландыру','Білім беру процесіне цифрлық технологияларды енгізу']];
+
+const TEST=[
+['Инновацияның жай жаңалықтан басты айырмасы неде?',['Қымбат болуы','Тәжірибеге енгізіліп, нәтижені жақсартуы','Компьютерді қолдануы'],1],
+['Енгізудің алғашқы кезеңі қайсы?',['Диагностика','Тарату','Апробация'],0],
+['Апробация деген не?',['Тәжірибені тарату','Шағын көлемде сынау','Есеп тапсыру'],1],
+['«Дуалды оқыту» инновацияның қай түрі?',['Бағалау','Мазмұндық','Ұйымдастырушылық'],2],
+['Төңкерілген сыныпта теория қайда игеріледі?',['Сабаққа дейін үйде','Емтиханда','Тек аудиторияда'],0],
+['Озық тәжірибенің белгісі қайсы?',['Бір рет қана сәтті болуы','Тұрақты нәтиже беруі және таралу мүмкіндігі','Құпия сақталуы'],1],
+['Фасилитатордың міндеті не?',['Дайын жауап беру','Топтың шешімге келуіне көмектесу','Тек баға қою'],1],
+['Рефлексиялық компонентке не жатады?',['Нәтижені талдап, түзету','Жабдық сатып алу','Кесте құру'],0],
+['Диссеминация дегеніміз:',['Диагностика жүргізу','Тиімді тәжірибені тарату','Бағдарламаны жою'],1],
+['Инновация нәтижесін қалай дәлелдеген дұрыс?',['Жеке әсермен','Бастапқы және қорытынды көрсеткіштерді салыстырумен','Сабақ санымен'],1]];
+
+const FIELDS=[['name','Аты-жөніңіз, тобыңыз'],['title','Жобаның атауы','Бағдарламалау сабағында ЖИ-көмекші'],['problem','Қандай мәселені шешеді?','Студент қатені өз бетінше таба алмай, кері байланысты ұзақ күтеді'],['goal','Мақсаты','Қатені талдау дағдысын дамыту'],['idea','Шешім (идея)','Көмекші дайын жауап бермей, бағыттаушы сұрақ қояды'],['term','Қатысушылар мен мерзім','Бір топ, 6 апта'],['measure','Нәтиже қалай өлшенеді?','Бастапқы және қорытынды тест, сауалнама'],['s','SWOT: күшті жақтары','Жедел кері байланыс'],['w','SWOT: әлсіз жақтары','Интернетке тәуелділік'],['o','SWOT: мүмкіндіктері','Басқа пәндерге тарату'],['t','SWOT: қауіптері','Дайын кодты көшіру, ЖИ қатесі']];
+const val=k=>{if(S.form[k]!==undefined)return S.form[k];const f=FIELDS.find(f=>f[0]===k);return f[2]||''};
+
+let route=0,pick=null,card={},q='',checked=false;
+const typesScore=()=>ITEMS.filter((x,i)=>S.sort[i]===x[1]).length;
+const orderScore=()=>S.order?S.order.filter((v,i)=>v===i).length:0;
+const testScore=()=>TEST.filter((x,i)=>S.test[i]===x[2]).length;
+
+const V={
+lecture(){return `<div class="card"><h2>Инновация деген не?</h2><p>Жоғары білім берудегі инновация – оқыту мақсатына, мазмұнына, әдісіне немесе басқаруына енгізіліп, нәтижені дәлелді түрде жақсартатын жаңалық.</p>
+<h3>Инновациялық процестің негізгі міндеттері</h3><div class="grid">${['Білім сапасын арттыру','Мазмұнды ғылым мен еңбек нарығына сай жаңарту','Студентке бағдарланған оқытуға көшу','Құзыреттіліктерді қалыптастыру','Цифрлық технологияларды орынды қолдану','Ғылым, білім және өндірісті біріктіру','Барлық студентке тең мүмкіндік жасау','Оқытушының кәсіби дамуын қолдау'].map(x=>`<div class="chip">${x}</div>`).join('')}</div></div>
+<div class="card"><h2>Озық тәжірибені енгізу жолы</h2><p class="mut">Кезеңді басып, мазмұнын ашыңыз.</p><div class="row">${ROUTE.map((r,i)=>`<button class="${i===route?'on':''}" data-a="route" data-i="${i}">${i+1}. ${r[0]}</button>`).join('')}</div><h3>${ROUTE[route][0]}</h3><p>${ROUTE[route][1]}</p><p class="mut">${ROUTE[route][2]}</p></div>
+<div class="card"><h2>Тәжірибені жинақтау</h2><p><b>Әдістері:</b> сабаққа қатысу және талдау, сұхбат, сауалнама, оқу құжаттарын зерделеу, педагогикалық эксперимент.</p><p><b>Кезеңдері:</b> мәселені анықтау → дерек жинау → талдау → сипаттап жүйелеу.</p><p><b>Кедергілер:</b> уақыт пен ресурстың жетіспеуі, өзгеріске қарсылық, цифрлық дағдының әлсіздігі, ынтаның болмауы.</p></div>
+<div class="card"><h2>Оқытушының инновациялық қызметінің құрылымы</h2><div class="grid">${[['Мотивациялық','Жаңалыққа қызығушылық'],['Когнитивтік','Инновациялық әдістерді білу'],['Технологиялық','Жаңа әдісті қолдана алу'],['Рефлексиялық','Нәтижені талдап, түзету']].map(x=>`<div class="chip"><b>${x[0]}</b><br>${x[1]}</div>`).join('')}</div></div>`},
+
+types(){const left=ITEMS.map((x,i)=>i).filter(i=>S.sort[i]===undefined);const n=ITEMS.length;
+return `<div class="card"><h2>1-тапсырма. Инновацияны түріне қарай бөліңіз</h2><p class="mut">Алдымен мысалды, содан кейін санатты басыңыз. Санаттағы мысалды қайтару үшін оны басыңыз.</p>
+<div class="row">${left.map(i=>`<button class="${pick===i?'on':''}" data-a="pick" data-i="${i}">${ITEMS[i][0]}</button>`).join('')||'<b>Барлық мысал орналастырылды.</b>'}</div>
+<div class="grid" style="margin-top:12px">${TYPES.map((t,k)=>`<div class="box" role="button" tabindex="0" data-a="drop" data-i="${k}"><b>${t}</b>${ITEMS.map((x,i)=>S.sort[i]===k?`<button class="chip" data-a="back" data-i="${i}">${x[0]} ${checked?(x[1]===k?'<span class="ok">✓</span>':'<span class="bad">✗</span>'):''}</button>`:'').join('')}</div>`).join('')}</div>
+<div class="row" style="margin-top:12px"><button class="main" data-a="check">Тексеру</button><button data-a="rsort">Қайта бастау</button>${checked?`<b>Дұрыс: ${typesScore()} / ${n}</b>`:''}</div></div>`},
+
+stages(){if(!S.order){do{S.order=shuffle([0,1,2,3,4,5])}while(orderScore()===6)}
+return `<div class="card"><h2>2-тапсырма. Енгізу кезеңдерін ретімен қойыңыз</h2><p class="mut">Сүйреңіз немесе жебе түймелерін қолданыңыз.</p><ol class="order">${S.order.map((v,i)=>`<li draggable="true" data-pos="${i}" class="${checked?(v===i?'ok':'bad'):''}"><b>${i+1}</b><span>${ROUTE[v][0]}</span><button data-a="up" data-i="${i}" aria-label="Жоғары" ${i?'':'disabled'}>↑</button><button data-a="down" data-i="${i}" aria-label="Төмен" ${i<5?'':'disabled'}>↓</button></li>`).join('')}</ol><div class="row"><button class="main" data-a="check">Тексеру</button><button data-a="rorder">Араластыру</button>${checked?`<b>Орнында: ${orderScore()} / 6</b>`:''}</div></div>`},
+
+sim(){const s=S.sim,names=['Студент белсенділігі','Уақыт қоры','Оқу сапасы'];
+const meters=`<div class="grid">${s.m.map((v,i)=>`<div><div>${names[i]}: <b>${v}</b></div><div class="meter"><i style="width:${v}%"></i></div></div>`).join('')}</div>`;
+const last=s.log.length?`<p><b>Алдыңғы шешім:</b> ${s.log[s.log.length-1].why}</p>`:'';
+if(s.step>=SIM.length){const t=s.m[0]+s.m[2];return `<div class="card"><h2>Симуляция аяқталды</h2>${meters}<p><b>${t>=165?'Инновация сәтті енгізілді.':t>=100?'Нәтиже орташа: дәлел мен кері байланысты күшейту керек.':'Инновация нәтиже бермеді.'}</b></p><ol>${s.log.map(l=>`<li>${l.a} – <span class="mut">${l.why}</span></li>`).join('')}</ol><button class="main" data-a="rsim">Қайта өту</button></div>`}
+const c=SIM[s.step];return `<div class="card"><h2>3-тапсырма. Оқытушы шешімі (кейс)</h2>${meters}${last}<h3>${s.step+1}/${SIM.length}. ${c.q}</h3>${c.a.map((a,i)=>`<p><button data-a="choose" data-i="${i}">${a[0]}</button></p>`).join('')}</div>`},
+
+project(){return `<div class="card"><h2>4-тапсырма. Инновациялық жоба конструкторы</h2><p class="mut">Өрістерде үлгі мәтін тұр. Өз жобаңызға ауыстырыңыз. Нәтижесі «Есеп» бөліміне түседі.</p>${FIELDS.map(f=>`<label for="f-${f[0]}">${f[1]}</label><textarea id="f-${f[0]}" data-f="${f[0]}" rows="${f[0]==='name'||f[0]==='title'?1:2}">${esc(val(f[0]))}</textarea>`).join('')}</div>`},
+
+glossary(){return `<div class="card"><h2>Глоссарий: ${GLOSS.length} термин</h2><p class="mut">Карточканы басып, анықтамасын ашыңыз.</p><input id="q" placeholder="Термин іздеу" aria-label="Термин іздеу" value="${esc(q)}"><div class="grid" id="cards" style="margin-top:12px">${cards()}</div></div>`},
+
+test(){const n=Object.keys(S.test).length;return `<div class="card"><h2>Өзін-өзі тексеру тесті</h2><p><b>Жауап берілді: ${n}/${TEST.length}. Дұрыс: ${testScore()}.</b></p>${TEST.map((t,i)=>`<h3>${i+1}. ${t[0]}</h3><div class="row">${t[1].map((o,k)=>`<button data-a="ans" data-i="${i}" data-k="${k}" ${S.test[i]!==undefined?'disabled':''}>${o}${S.test[i]!==undefined&&k===t[2]?' <span class="ok">✓</span>':''}${S.test[i]===k&&k!==t[2]?' <span class="bad">✗</span>':''}</button>`).join('')}</div>`).join('')}<p><button data-a="rtest">Тестті қайта тапсыру</button></p></div>`},
+
+report(){return `<div class="card"><h2>Практикалық жұмыс есебі</h2><p class="mut">Мәтінді көшіріп, Word құжатына немесе Platonus жүйесіне қойыңыз.</p><pre id="rep">${esc(report())}</pre><div class="row"><button class="main" data-a="copy">Есепті көшіру</button><span id="msg" role="status"></span></div></div>`}
+};
+
+function cards(){const l=GLOSS.map((g,i)=>[g,i]).filter(([g])=>g.join(' ').toLowerCase().includes(q.toLowerCase()));
+return l.map(([g,i])=>`<button class="flip ${card[i]?'on':''}" data-a="card" data-i="${i}">${card[i]?g[1]:'<b>'+g[0]+'</b>'}</button>`).join('')||'<p>Мұндай термин табылмады.</p>'}
+
+function report(){const s=S.sim;return `23–24-практикалық сабақ. ЖОО оқытушысының инновациялық қызметі
+Орындаған: ${val('name')||'—'}
+
+1. Инновация түрлерін ажырату: ${typesScore()}/${ITEMS.length}
+2. Енгізу кезеңдерін реттеу: ${orderScore()}/6
+3. Кейс шешімдері:
+${s.log.length?s.log.map((l,i)=>`   ${i+1}) ${l.a}`).join('\n'):'   орындалмаған'}
+   Көрсеткіштер: белсенділік ${s.m[0]}, уақыт қоры ${s.m[1]}, сапа ${s.m[2]}${s.step<SIM.length?' (аяқталмаған)':''}
+4. Инновациялық жоба: ${val('title')}
+   Мәселе: ${val('problem')}
+   Мақсат: ${val('goal')}
+   Идея: ${val('idea')}
+   Қатысушылар мен мерзім: ${val('term')}
+   Өлшеу: ${val('measure')}
+   SWOT
+   Күшті: ${val('s')}
+   Әлсіз: ${val('w')}
+   Мүмкіндік: ${val('o')}
+   Қауіп: ${val('t')}
+5. Тест: ${testScore()}/${TEST.length}`}
+
+const tab=()=>{const h=location.hash.slice(1);return V[h]?h:'lecture'};
+function render(){const t=tab();$('#nav').innerHTML=TABS.map(([id,n])=>`<button class="${id===t?'on':''}" data-a="go" data-i="${id}">${n}</button>`).join('');$('#view').innerHTML=V[t]();save()}
+function move(a,b){const o=S.order;const [x]=o.splice(a,1);o.splice(b,0,x);checked=false;render()}
+
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,i=+el.dataset.i;
+if(a==='go'){checked=false;pick=null;location.hash=el.dataset.i;return}
+if(a==='route')route=i;
+if(a==='pick')pick=i;
+if(a==='drop'&&pick!==null){S.sort[pick]=i;pick=null;checked=false}
+if(a==='back'){delete S.sort[i];checked=false}
+if(a==='check')checked=true;
+if(a==='rsort'){S.sort={};checked=false}
+if(a==='up')return move(i,i-1);
+if(a==='down')return move(i,i+1);
+if(a==='rorder'){S.order=null;checked=false}
+if(a==='choose'){const s=S.sim,c=SIM[s.step].a[i];s.m=s.m.map((v,k)=>Math.max(0,Math.min(100,v+c[1][k])));s.log.push({a:c[0],why:c[2]});s.step++}
+if(a==='rsim')S.sim={step:0,m:[50,50,50],log:[]};
+if(a==='card')card[i]=!card[i];
+if(a==='ans')S.test[i]=+el.dataset.k;
+if(a==='rtest')S.test={};
+if(a==='copy'){const fail=()=>{const r=document.createRange();r.selectNodeContents($('#rep'));getSelection().removeAllRanges();getSelection().addRange(r);$('#msg').textContent='Мәтін белгіленді, Ctrl+C басыңыз.'};
+try{navigator.clipboard.writeText(report()).then(()=>$('#msg').textContent='Көшірілді.',fail)}catch(x){fail()}return}
+render()});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('box')){e.preventDefault();e.target.click()}});
+document.addEventListener('input',e=>{if(e.target.dataset.f){S.form[e.target.dataset.f]=e.target.value;save()}if(e.target.id==='q'){q=e.target.value;$('#cards').innerHTML=cards()}});
+let from=null;
+document.addEventListener('dragstart',e=>{const li=e.target.closest('li[data-pos]');if(li){from=+li.dataset.pos;e.dataTransfer.setData('text/plain','')}});
+document.addEventListener('dragover',e=>{if(e.target.closest('li[data-pos]'))e.preventDefault()});
+document.addEventListener('drop',e=>{const li=e.target.closest('li[data-pos]');if(li&&from!==null){e.preventDefault();move(from,+li.dataset.pos);from=null}});
+addEventListener('hashchange',()=>{checked=false;render()});
+render();
+</script>
+</body>
+</html>
